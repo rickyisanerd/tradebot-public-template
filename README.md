@@ -104,6 +104,7 @@ Core settings:
 - `AUTO_TRADE_ENABLED`
 - `AUTO_TRADE_INTERVAL_MINUTES`
 - `STARTING_CASH`
+- `DASHBOARD_PASSWORD`
 
 Risk and sizing:
 
@@ -155,6 +156,25 @@ E*TRADE mirror (optional, disabled by default):
 - plus consumer key / access token secrets per environment (see `.env.example`)
 
 ## Deploying to Railway
+
+### One click (template)
+
+Click **Deploy on Railway** at the top of this page. Railway builds the bot,
+attaches a volume at `/data`, generates a `DASHBOARD_PASSWORD`, and starts it in
+demo mode with auto trading off. Open the generated URL, sign in with any
+username and the password from the service's **Variables** tab, then add your
+Alpaca keys and switch `BROKER_MODE` when you're ready.
+
+Maintainers: see [docs/RAILWAY_TEMPLATE.md](docs/RAILWAY_TEMPLATE.md) for how the
+template is configured and published.
+
+### Dashboard password
+
+Set `DASHBOARD_PASSWORD` on any deployment with a public URL. The browser will
+ask for it (any username works). Without it, anyone who finds the URL can press
+**Trade once**. `/health` stays open for Railway's healthcheck.
+
+### Manual
 
 1. Push this repo to GitHub.
 2. Create a new Railway project from the repo.

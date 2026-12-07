@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import hmac
 import logging
 import threading
 from contextlib import asynccontextmanager
@@ -8,7 +10,7 @@ from pathlib import Path
 from typing import Callable
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from .config import Settings, get_settings
@@ -252,6 +254,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.auto_trade_enabled = settings.auto_trade_enabled
     app.state.auto_trade_interval_minutes = settings.auto_trade_interval_minutes
     templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+    if settings.dashboard_password:
+        expected_password = settings.dashboard_password.encode("utf-8")
+
+        @app.middleware("http")
+        async def require_dashboard_password(request: Request, call_next):
+            # /health stays open so Railway's healthcheck keeps working.
+            if request.url.path == "/health":
+                return await call_next(request)
+            header = request.headers.get("authorization", "")
+            if header.lower().startswith("basic "):
+                try:
+                    decoded = base64.b64decode(header[6:].strip()).decode("utf-8")
+                    _, _, supplied = decoded.partition(":")
+                except Exception:
+                    supplied = ""
+                if hmac.compare_digest(supplied.encode("utf-8"), expected_password):
+                    return await call_next(request)
+            return Response(
+                "Authentication required",
+                status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="TradeBot"'},
+            )
+    elif settings.broker_mode in {"paper", "live"}:
+        log.warning(
+            "DASHBOARD_PASSWORD is not set: anyone with this URL can trigger trades. "
+            "Set DASHBOARD_PASSWORD before exposing the dashboard publicly."
+        )
 
     @app.get("/", response_class=HTMLResponse)
     async def index(request: Request):

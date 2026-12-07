@@ -138,6 +138,9 @@ class Settings:
     lookback_days: int = field(default_factory=lambda: int(os.getenv("LOOKBACK_DAYS", "80")))
     dashboard_host: str = field(default_factory=lambda: os.getenv("DASHBOARD_HOST", "0.0.0.0"))
     dashboard_port: int = field(default_factory=lambda: int(os.getenv("PORT", os.getenv("DASHBOARD_PORT", "8008"))))
+    # Optional password for the web dashboard (HTTP Basic auth, any username).
+    # Strongly recommended on any public deployment such as a Railway template.
+    dashboard_password: str = field(default_factory=lambda: _env_str("DASHBOARD_PASSWORD"))
     analyzer_mode: str = field(default_factory=lambda: os.getenv("ANALYZER_MODE", "embedded").lower())
     starting_cash: float = field(default_factory=lambda: float(os.getenv("STARTING_CASH", "100000")))
     polygon_api_key: str = field(default_factory=lambda: os.getenv("POLYGON_API_KEY", "").strip())
