@@ -336,6 +336,35 @@ def test_healthcheck_endpoint(tmp_path: Path):
     assert response.json() == {"ok": True}
 
 
+def test_dashboard_password_protects_routes_but_not_health(tmp_path: Path):
+    import base64
+
+    settings = make_settings(tmp_path)
+    settings.dashboard_password = "s3cret"
+    client = TestClient(create_app(settings))
+
+    assert client.get("/health").status_code == 200
+
+    denied = client.get("/api/status")
+    assert denied.status_code == 401
+    assert denied.headers["www-authenticate"].startswith("Basic")
+    assert client.post("/trade-once", follow_redirects=False).status_code == 401
+
+    bad = base64.b64encode(b"admin:wrong").decode()
+    assert client.get("/api/status", headers={"Authorization": f"Basic {bad}"}).status_code == 401
+
+    good = base64.b64encode(b"anyone:s3cret").decode()
+    assert client.get("/api/status", headers={"Authorization": f"Basic {good}"}).status_code == 200
+
+
+def test_dashboard_open_when_no_password(tmp_path: Path):
+    settings = make_settings(tmp_path)
+    settings.dashboard_password = ""
+    client = TestClient(create_app(settings))
+
+    assert client.get("/api/status").status_code == 200
+
+
 def test_market_session_status_uses_exchange_calendar_for_holidays_and_early_closes(tmp_path: Path):
     settings = make_settings(tmp_path)
     engine = TradingEngine(settings=settings, broker=build_broker(settings), db=Database(settings.db_path))
